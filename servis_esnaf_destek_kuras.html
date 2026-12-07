@@ -1,0 +1,1532 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Servis Esnafı Destek Kurası | İSEYAD</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- SheetJS (Excel Okuma/Yazma) -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <!-- jsPDF (PDF Oluşturma) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <!-- Canvas Confetti (Konfeti Efekti) -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+    <!-- Google Fonts: Inter & Poppins -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@600;700;800;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Poppins', 'sans-serif'],
+                    },
+                    colors: {
+                        brandOrange: '#F97316',
+                        brandOrangeDark: '#EA580C',
+                        brandBlue: '#1E3A8A',
+                        brandBlueLight: '#2563EB',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background: radial-gradient(circle at top left, #eff6ff 0%, #ffffff 45%, #fff7ed 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Hareketli Arka Plan Parçacıkları */
+        .bg-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(70px);
+            z-index: -1;
+            opacity: 0.45;
+            animation: floatOrb 14s infinite alternate ease-in-out;
+        }
+        @keyframes floatOrb {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(40px, 30px) scale(1.12); }
+        }
+
+        /* Kazanan Çerçevesi - Işıklı ve Yanıp Sönen Çok Renkli Neon Kenarlık */
+        @property --angle {
+            syntax: '<angle>';
+            initial-value: 0deg;
+            inherits: false;
+        }
+
+        .winner-glow-frame {
+            position: relative;
+            border-radius: 1.5rem;
+            padding: 5px;
+            background: conic-gradient(from var(--angle), #ff5900, #ffd000, #00e1ff, #2563eb, #ff007f, #ff5900);
+            animation: spinBorder 2.5s linear infinite, pulseShadow 1.2s ease-in-out infinite alternate;
+        }
+
+        @keyframes spinBorder {
+            to { --angle: 360deg; }
+        }
+
+        @keyframes pulseShadow {
+            0% {
+                box-shadow: 0 0 20px rgba(249, 115, 22, 0.7), 0 0 40px rgba(37, 99, 235, 0.5);
+            }
+            100% {
+                box-shadow: 0 0 35px rgba(255, 208, 0, 0.95), 0 0 65px rgba(249, 115, 22, 0.85), 0 0 90px rgba(37, 99, 235, 0.75);
+            }
+        }
+
+        /* Işıklı Ampul Noktaları Efekti */
+        .marquee-lights {
+            background-image: radial-gradient(circle, #ffffff 35%, transparent 40%);
+            background-size: 18px 18px;
+            animation: blinkLights 0.6s steps(2, start) infinite;
+        }
+        @keyframes blinkLights {
+            to { opacity: 0.35; }
+        }
+
+        /* Çekiliş Sırasındaki Titreşim / Slot Efekti */
+        .slot-active {
+            animation: slotPulse 0.15s infinite alternate;
+        }
+        @keyframes slotPulse {
+            from { transform: scale(0.995); }
+            to { transform: scale(1.005); }
+        }
+
+        /* Estetik Kurayı Başlat Butonu Parıltı Animasyonu */
+        @keyframes shineSweep {
+            0% { transform: translateX(-100%) skewX(-20deg); }
+            60%, 100% { transform: translateX(250%) skewX(-20deg); }
+        }
+        .btn-shine-effect::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 45%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+            animation: shineSweep 3.2s infinite ease-in-out;
+        }
+
+        /* Özel Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="text-slate-800 flex flex-col justify-between min-h-screen select-none">
+
+    <!-- Dekoratif Hareketli Arka Plan Işıkları -->
+    <div class="bg-orb bg-blue-300 w-72 h-72 sm:w-96 sm:h-96 top-[-5%] left-[-5%]"></div>
+    <div class="bg-orb bg-orange-300 w-72 h-72 sm:w-96 sm:h-96 bottom-[5%] right-[-5%]" style="animation-delay: -5s;"></div>
+
+    <!-- ========================================== -->
+    <!-- 1. ŞİFRE GİRİŞ EKRANI (LOCK SCREEN)        -->
+    <!-- ========================================== -->
+    <div id="loginOverlay" class="fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-br from-blue-950 via-blue-900 to-orange-900 p-4 backdrop-blur-md transition-opacity duration-500">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden border-4 border-orange-500 transform transition-all">
+            <div class="bg-gradient-to-r from-blue-900 via-blue-800 to-orange-600 p-6 text-center text-white">
+                <div class="w-16 h-16 mx-auto bg-white/15 rounded-2xl flex items-center justify-center mb-3 backdrop-blur-sm border border-white/30 shadow-inner">
+                    <svg class="w-9 h-9 text-orange-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                    </svg>
+                </div>
+                <h2 class="font-display text-2xl font-extrabold tracking-wide">Yetkili Girişi</h2>
+                <p class="text-blue-100 text-xs sm:text-sm mt-1">Servis Esnafı Destek Kurası Yönetim Paneli</p>
+            </div>
+            <form id="loginForm" class="p-6 sm:p-8 space-y-5">
+                <div>
+                    <label for="passwordInput" class="block text-sm font-semibold text-slate-700 mb-2">Sistem Erişim Şifresi</label>
+                    <div class="relative">
+                        <input type="password" id="passwordInput" placeholder="•••••••••" autocomplete="current-password"
+                            class="w-full px-12 py-3.5 rounded-xl border-2 border-slate-200 focus:border-orange-500 focus:ring-4 focus:ring-orange-500/20 outline-none text-center text-lg font-bold tracking-widest transition">
+                        <button type="button" id="togglePasswordVisibilityBtn" title="Şifreyi Göster / Gizle" aria-label="Şifreyi Göster veya Gizle"
+                            class="absolute inset-y-0 right-0 px-3.5 flex items-center justify-center text-slate-500 hover:text-orange-600 transition cursor-pointer">
+                            <!-- Şifre Gizliyken Gösterilen Göz İkonu -->
+                            <svg id="eyeOpenIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                            </svg>
+                            <!-- Şifre Görünürken Gösterilen Üstü Çizili Göz İkonu -->
+                            <svg id="eyeClosedIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <p id="loginError" class="hidden text-red-600 text-xs font-semibold mt-2 text-center bg-red-50 py-2 rounded-lg border border-red-200">
+                        Hatalı şifre girdiniz! Lütfen tekrar deneyin.
+                    </p>
+                </div>
+                <button type="submit"
+                    class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white font-display font-bold text-lg shadow-lg shadow-orange-500/30 active:scale-[0.98] transition cursor-pointer">
+                    Sisteme Giriş Yap
+                </button>
+                <div class="text-center pt-2 border-t border-slate-100">
+                    <span class="text-[11px] font-bold tracking-wider text-blue-900 uppercase">İSEYAD YARDIMLAŞMA VE DAYANIŞMA DERNEĞİ</span>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- BİLDİRİM TOAST MESAJ KUTUSU                -->
+    <!-- ========================================== -->
+    <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs sm:max-w-sm pointer-events-none"></div>
+
+    <!-- ========================================== -->
+    <!-- ÜST BAR (HEADER) - LOGO & BAŞLIK & MENÜ    -->
+    <!-- ========================================== -->
+    <header class="w-full bg-white/90 backdrop-blur-md border-b-2 border-orange-500/30 shadow-sm sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2">
+            
+            <!-- Sol Üst Köşe: Logo Yükleme ve Gösterim Alanı -->
+            <div class="flex items-center gap-2.5 sm:gap-3">
+                <label for="logoUploadInput" title="Sol Üst Logo Yüklemek / Değiştirmek İçin Tıklayın"
+                    class="group relative w-12 h-12 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-blue-900 to-blue-700 border-2 border-orange-500 shadow-md flex items-center justify-center overflow-hidden cursor-pointer hover:scale-105 transition shrink-0">
+                    <img id="customLogoImg" src="" alt="Kurum Logosu" class="hidden w-full h-full object-contain bg-white p-1">
+                    <div id="logoPlaceholder" class="flex flex-col items-center justify-center text-white text-center p-1">
+                        <svg class="w-5 h-5 sm:w-6 sm:h-6 text-orange-400 group-hover:scale-110 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                        <span class="text-[9px] sm:text-[10px] font-bold leading-tight mt-0.5 text-orange-200">LOGO EKLE</span>
+                    </div>
+                    <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
+                        <span class="text-[10px] text-white font-bold">Değiştir</span>
+                    </div>
+                </label>
+                <input type="file" id="logoUploadInput" accept="image/*" class="hidden">
+
+                <!-- Program Başlığı -->
+                <div>
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700 text-[10px] sm:text-xs font-extrabold tracking-wide uppercase mb-0.5">
+                        <span class="w-2 h-2 rounded-full bg-orange-500 animate-ping"></span>
+                        CANLI ÇEKİLİŞ
+                    </div>
+                    <h1 class="font-display text-lg sm:text-2xl md:text-3xl font-extrabold bg-gradient-to-r from-blue-950 via-blue-800 to-orange-600 bg-clip-text text-transparent leading-tight">
+                        Servis Esnafı Destek Kurası
+                    </h1>
+                </div>
+            </div>
+
+            <!-- Sağ Üst Aksiyon Butonları (Geçmiş Kazananlar & Ses Kontrolü) -->
+            <div class="flex items-center gap-2 ml-auto sm:ml-0">
+                <button id="soundToggleBtn" title="Ses Açık / Kapalı"
+                    class="p-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200 transition cursor-pointer flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
+                    <span id="soundIcon">🔊</span>
+                    <span class="hidden md:inline">Ses: Açık</span>
+                </button>
+
+                <button id="openHistoryBtn"
+                    class="px-3 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white shadow-md shadow-blue-900/20 transition cursor-pointer flex items-center gap-2 text-xs sm:text-sm font-bold">
+                    <svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <span>Kayıtlı Talihliler</span>
+                    <span id="historyBadgeCount" class="px-2 py-0.5 text-xs rounded-full bg-orange-500 text-white font-extrabold">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- ANA İÇERİK (TEK EKRAN KURA PANELİ)         -->
+    <!-- ========================================== -->
+    <main class="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-5 flex flex-col justify-center gap-4">
+
+        <!-- ÜST KONTROL VE İSTATİSTİK ŞERİDİ -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 items-stretch">
+            
+            <!-- Excel Dosya Yükleme Alanı + Ekoop Tuşu Yan Yana (5 Sütun) -->
+            <div class="lg:col-span-5 bg-white rounded-2xl p-3 sm:p-3.5 shadow-md border-2 border-blue-100 flex flex-col justify-between gap-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold text-blue-950 flex items-center gap-1.5">
+                        <svg class="w-4 h-4 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        Katılımcı Listesi
+                    </span>
+                    <button id="downloadSampleBtn" type="button" class="text-[11px] font-semibold text-blue-600 hover:text-orange-600 underline cursor-pointer">
+                        Örnek Excel İndir
+                    </button>
+                </div>
+
+                <div class="flex items-stretch gap-2">
+                    <!-- Küçültülmüş Excel Yükleme Tuşu (ekoop tuşunun tam 2 katı genişlikte) -->
+                    <label for="excelFileInput"
+                        class="w-[148px] sm:w-[164px] shrink-0 flex items-center gap-2 py-2 px-2.5 rounded-xl border-2 border-dashed border-orange-400 bg-orange-50/70 hover:bg-orange-100/80 transition cursor-pointer group">
+                        <div class="w-8 h-8 rounded-lg bg-orange-500 text-white flex items-center justify-center shadow group-hover:scale-105 transition shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                            </svg>
+                        </div>
+                        <div class="text-left min-w-0">
+                            <p id="fileNameDisplay" class="text-xs font-bold text-slate-800 truncate">Excel Yükle</p>
+                            <p id="filterSummaryText" class="text-[10px] text-slate-500 truncate">.xlsx, .xls, .csv</p>
+                        </div>
+                    </label>
+                    <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" class="hidden">
+
+                    <!-- Asil ve Yedek Listesini PDF Olarak İndirme Tuşu -->
+                    <button id="downloadPdfBtn" type="button" title="Asil Talihli ve Yedek Listesini PDF İndir"
+                        class="flex-1 min-w-[68px] py-2 px-2 rounded-xl bg-gradient-to-br from-blue-900 via-blue-800 to-blue-700 hover:from-blue-950 hover:to-blue-800 text-white font-display font-extrabold text-xs sm:text-sm tracking-wide shadow-md shadow-blue-900/25 border border-blue-400/40 flex items-center justify-center gap-1 hover:scale-[1.03] active:scale-95 transition cursor-pointer">
+                        <svg class="w-3.5 h-3.5 text-orange-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        <span>PDF</span>
+                    </button>
+
+                    <!-- Excel Yükleme Tuşunun Yanındaki ekoop Tuşu -->
+                    <button id="openBlacklistBtn" title="Çekiliş Dışı Bırakılacak Numaraları Yönet"
+                        class="w-[74px] sm:w-[82px] py-2 px-2 rounded-xl bg-gradient-to-br from-red-600 via-red-500 to-orange-600 hover:from-red-700 hover:to-orange-700 text-white font-display font-extrabold text-xs sm:text-sm tracking-wide shadow-md shadow-red-600/25 border border-red-400/50 flex items-center justify-center hover:scale-[1.03] active:scale-95 transition cursor-pointer shrink-0">
+                        <span>ekoop</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Katılımcı Sayacı & Kurayı Başlat Yan Yana Alanı (7 Sütun) -->
+            <div class="lg:col-span-7 grid grid-cols-2 gap-3 sm:gap-4 items-stretch">
+                <!-- Katılımcı Sayacı Kartı -->
+                <div class="bg-gradient-to-br from-blue-900 to-blue-800 text-white rounded-2xl p-3 sm:p-4 shadow-md border-2 border-blue-700 flex flex-col items-center justify-center text-center relative overflow-hidden">
+                    <div class="absolute -right-4 -bottom-4 opacity-10">
+                        <svg class="w-24 h-24" fill="currentColor" viewBox="0 0 20 20"><path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-3a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v3h-3zM4.75 12.094A5.973 5.973 0 004 15v3H1v-3a3 3 0 013.75-2.906z"></path></svg>
+                    </div>
+                    <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-orange-300">Kuraya Katılan Kişi Sayısı</span>
+                    <div class="flex items-baseline gap-1.5 my-1">
+                        <span id="participantCountDisplay" class="font-display text-2xl sm:text-4xl font-black text-white tracking-tight">0</span>
+                        <span class="text-xs sm:text-sm font-semibold text-blue-200">Esnaf</span>
+                    </div>
+                </div>
+
+                <!-- Estetik Kura Başlatma Butonu & 12 Saniyelik Geri Sayım -->
+                <div class="bg-gradient-to-b from-white to-orange-50/50 rounded-2xl p-3 sm:p-4 shadow-md border-2 border-orange-200/80 flex flex-col justify-center items-center gap-2">
+                    <button id="startDrawBtn"
+                        class="btn-shine-effect relative overflow-hidden w-full py-3 sm:py-3.5 px-3 sm:px-5 rounded-2xl bg-gradient-to-r from-orange-500 via-amber-500 to-blue-700 hover:from-orange-600 hover:via-amber-600 hover:to-blue-800 text-white font-display font-black text-sm sm:text-lg tracking-wider shadow-[0_10px_25px_-5px_rgba(249,115,22,0.55)] ring-2 ring-orange-300/60 hover:ring-orange-400 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] transition-all duration-200 cursor-pointer flex items-center justify-center gap-2.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0">
+                        <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center shrink-0 shadow-inner">
+                            <svg class="w-4 h-4 sm:w-5 sm:h-5 text-yellow-200" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M8 5v14l11-7z"></path>
+                            </svg>
+                        </span>
+                        <span id="drawBtnText" class="drop-shadow-sm">KURAYI BAŞLAT</span>
+                    </button>
+                    <div class="w-full flex items-center justify-between text-[11px] sm:text-xs font-bold px-1">
+                        <span class="text-slate-500">Süre: <strong class="text-blue-900">12.0 Sn</strong></span>
+                        <span id="timerStatusText" class="text-orange-600 font-extrabold">Hazır</span>
+                    </div>
+                    <!-- Sabit Hızlı İlerleme Çubuğu -->
+                    <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+                        <div id="drawProgressBar" class="h-full bg-gradient-to-r from-blue-600 via-orange-500 to-yellow-400 w-0"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- MERKEZ SAHNE: CANLI ÇEKİLİŞ & KAZANAN TABLO -->
+        <!-- ========================================== -->
+        <div id="stageWrapper" class="rounded-3xl transition-all duration-300">
+            <div id="stageInner" class="bg-white/95 backdrop-blur-md rounded-[1.35rem] p-4 sm:p-6 shadow-xl border-2 border-blue-100 relative overflow-hidden">
+                
+                <!-- Kazanan Belirlendiğinde Aktif Olan Işıklı Çerçeve Süsü -->
+                <div id="winnerLightsOverlay" class="hidden absolute inset-0 pointer-events-none marquee-lights opacity-40"></div>
+
+                <!-- DURUM 1: BEKLEME EKRANI -->
+                <div id="idleStateView" class="py-8 sm:py-12 text-center flex flex-col items-center justify-center">
+                    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-tr from-blue-900 to-orange-500 text-white flex items-center justify-center shadow-lg mb-4">
+                        <svg class="w-9 h-9 sm:w-10 sm:h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"></path>
+                        </svg>
+                    </div>
+                    <h2 class="font-display text-xl sm:text-2xl font-extrabold text-blue-950">Servis Esnafı Destek Kurasına Hoş Geldiniz</h2>
+                    <p class="text-slate-600 text-xs sm:text-sm max-w-xl mt-2 leading-relaxed">
+                        Excel listenizi yükledikten sonra <strong>"KURAYI BAŞLAT"</strong> tuşuna basın. 12 saniyelik kesintisiz çekiliş sonunda <strong>1 Asil Talihli</strong> ve <strong>2 Yedek Talihli</strong> KVKK kurallarına uygun olarak ekranda sabitlenecektir.
+                    </p>
+                </div>
+
+                <!-- DURUM 2: 12 SANİYELİK HAREKETLİ ÇEKİLİŞ ANİMASYONU -->
+                <div id="rollingStateView" class="hidden py-6 sm:py-10 flex flex-col items-center justify-center text-center slot-active">
+                    <div class="inline-flex items-center gap-3 px-5 py-2 rounded-full bg-blue-950 text-white font-display font-black text-xl sm:text-2xl shadow-lg border-2 border-orange-500 mb-5">
+                        <span class="text-orange-400 text-sm uppercase tracking-wider">Kalan Süre:</span>
+                        <span id="countdownClock" class="tabular-nums text-yellow-300">12.00</span>
+                        <span class="text-xs text-blue-200">sn</span>
+                    </div>
+
+                    <!-- Hızla Akan İsim ve Numara Kartı -->
+                    <div class="w-full max-w-2xl bg-gradient-to-r from-blue-900 via-blue-800 to-orange-600 p-1.5 rounded-2xl shadow-2xl">
+                        <div class="bg-white rounded-xl py-6 sm:py-8 px-4 flex flex-col items-center justify-center">
+                            <span class="text-xs font-bold uppercase tracking-widest text-orange-600 mb-1">Talihliler Belirleniyor...</span>
+                            <div id="rollingNameDisplay" class="font-display text-2xl sm:text-4xl md:text-5xl font-black text-blue-950 tracking-wide truncate max-w-full">
+                                A**** YILMAZ
+                            </div>
+                            <div id="rollingPhoneDisplay" class="mt-2 font-mono text-lg sm:text-2xl font-bold text-orange-600 bg-orange-50 px-4 py-1 rounded-lg border border-orange-200">
+                                0532 *** ** 89
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- DURUM 3: KAZANAN VE YEDEKLER TABLOSU (IŞIKLI & SABİTLENMİŞ) -->
+                <div id="resultsStateView" class="hidden flex flex-col gap-4 relative z-10">
+                    <div class="text-center">
+                        <span class="inline-block px-4 py-1 rounded-full bg-gradient-to-r from-orange-500 to-blue-700 text-white font-display font-extrabold text-xs sm:text-sm uppercase tracking-widest shadow">
+                            🎉 Tebrikler! Kura Sonuçları Belirlendi 🎉
+                        </span>
+                    </div>
+
+                    <!-- ASİL TALİHLİ KARTI -->
+                    <div class="bg-gradient-to-r from-blue-950 via-blue-900 to-orange-700 rounded-2xl p-4 sm:p-6 text-white shadow-xl border-2 border-yellow-300 relative overflow-hidden">
+                        <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                            <div class="flex items-center gap-3 sm:gap-4 text-center md:text-left flex-col md:flex-row">
+                                <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-yellow-300 to-orange-500 text-blue-950 flex items-center justify-center font-display font-black text-2xl sm:text-3xl shadow-lg shrink-0">
+                                    🏆
+                                </div>
+                                <div>
+                                    <span class="inline-block px-3 py-0.5 rounded-md bg-yellow-400 text-blue-950 font-display font-black text-xs uppercase tracking-wider mb-1">
+                                        ASİL TALİHLİ (KAZANAN)
+                                    </span>
+                                    <h3 id="mainWinnerName" class="font-display text-2xl sm:text-4xl font-black tracking-wide text-white drop-shadow">
+                                        --
+                                    </h3>
+                                </div>
+                            </div>
+                            <div class="bg-white/15 backdrop-blur-md border border-white/30 rounded-xl px-5 py-3 text-center">
+                                <span class="block text-[11px] uppercase tracking-wider text-orange-200 font-semibold">Cep Telefonu (KVKK)</span>
+                                <span id="mainWinnerPhone" class="font-mono text-xl sm:text-2xl font-extrabold text-yellow-300 tracking-wider">
+                                    05** *** ** **
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2 YEDEK TALİHLİ KARTLARI -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+                        <!-- 1. YEDEK -->
+                        <div class="bg-gradient-to-br from-blue-50 to-white rounded-2xl p-4 border-2 border-blue-600 shadow-md flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-11 h-11 rounded-xl bg-blue-800 text-white font-display font-extrabold flex items-center justify-center text-base shrink-0 shadow">
+                                    1.Y
+                                </div>
+                                <div class="min-w-0">
+                                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-700 block">1. Yedek Talihli</span>
+                                    <h4 id="backup1Name" class="font-display text-lg sm:text-xl font-extrabold text-slate-900 truncate">--</h4>
+                                </div>
+                            </div>
+                            <div class="text-right shrink-0 bg-blue-100/80 px-3 py-1.5 rounded-lg border border-blue-200">
+                                <span class="block text-[10px] text-blue-800 font-semibold">Telefon</span>
+                                <span id="backup1Phone" class="font-mono text-sm sm:text-base font-bold text-blue-950">--</span>
+                            </div>
+                        </div>
+
+                        <!-- 2. YEDEK -->
+                        <div class="bg-gradient-to-br from-orange-50 to-white rounded-2xl p-4 border-2 border-orange-500 shadow-md flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-11 h-11 rounded-xl bg-orange-600 text-white font-display font-extrabold flex items-center justify-center text-base shrink-0 shadow">
+                                    2.Y
+                                </div>
+                                <div class="min-w-0">
+                                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-orange-600 block">2. Yedek Talihli</span>
+                                    <h4 id="backup2Name" class="font-display text-lg sm:text-xl font-extrabold text-slate-900 truncate">--</h4>
+                                </div>
+                            </div>
+                            <div class="text-right shrink-0 bg-orange-100/80 px-3 py-1.5 rounded-lg border border-orange-200">
+                                <span class="block text-[10px] text-orange-800 font-semibold">Telefon</span>
+                                <span id="backup2Phone" class="font-mono text-sm sm:text-base font-bold text-orange-950">--</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ========================================== -->
+    <!-- ALT BİLGİ (FOOTER) - DERNEK ADI            -->
+    <!-- ========================================== -->
+    <footer class="w-full bg-gradient-to-r from-blue-950 via-blue-900 to-orange-700 text-white py-3 px-4 text-center border-t-2 border-orange-400 shadow-inner mt-auto">
+        <p class="font-display font-extrabold text-xs sm:text-base tracking-widest uppercase drop-shadow">
+            İSEYAD YARDIMLAŞMA VE DAYANIŞMA DERNEĞİ
+        </p>
+    </footer>
+
+    <!-- ========================================== -->
+    <!-- MODAL 1: KAYITLI TALİHLİLER (GEÇMİŞ)       -->
+    <!-- ========================================== -->
+    <div id="historyModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl border-2 border-blue-900 overflow-hidden flex flex-col max-h-[88vh]">
+            <div class="bg-gradient-to-r from-blue-950 to-blue-800 p-4 sm:p-5 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="font-display text-lg sm:text-xl font-extrabold">Kayıtlı Asil ve Yedek Talihliler</h3>
+                    <p class="text-xs text-blue-200 mt-0.5">Bu listedeki numaralar yeni Excel yüklemelerinde otomatik olarak kura dışı bırakılır.</p>
+                </div>
+                <button id="closeHistoryBtn" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition cursor-pointer">✕</button>
+            </div>
+
+            <div class="p-4 bg-orange-50 border-b border-orange-200 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-orange-900">
+                    Tekrar kuraya dahil etmek istediğiniz kişinin kaydını silebilirsiniz.
+                </span>
+                <button id="clearAllHistoryBtn" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition cursor-pointer">
+                    Tüm Geçmişi Temizle
+                </button>
+            </div>
+
+            <!-- Manuel Talihli Ekleme Alanı -->
+            <form id="manualWinnerForm" class="p-4 bg-slate-50 border-b border-slate-200 space-y-2.5">
+                <span class="block text-xs font-extrabold text-blue-950 uppercase tracking-wide">+ Manuel Talihli Ekle (Sonraki Çekilişlerde Çıkmaz)</span>
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                    <input type="text" id="manualWinnerNameInput" placeholder="Ad Soyad" required
+                        class="sm:col-span-5 px-3 py-2 rounded-xl border border-slate-300 focus:border-blue-600 outline-none text-xs sm:text-sm">
+                    <input type="text" id="manualWinnerPhoneInput" placeholder="Cep Tel (05XX...)" required
+                        class="sm:col-span-4 px-3 py-2 rounded-xl border border-slate-300 focus:border-blue-600 outline-none text-xs sm:text-sm font-mono">
+                    <select id="manualWinnerRoleInput"
+                        class="sm:col-span-3 px-2.5 py-2 rounded-xl border border-slate-300 focus:border-blue-600 outline-none text-xs sm:text-sm font-semibold bg-white">
+                        <option value="Asil Talihli">Asil Talihli</option>
+                        <option value="1. Yedek">1. Yedek</option>
+                        <option value="2. Yedek">2. Yedek</option>
+                    </select>
+                </div>
+                <button type="submit"
+                    class="w-full py-2 px-4 rounded-xl bg-blue-900 hover:bg-blue-800 text-white font-display font-bold text-xs sm:text-sm shadow transition cursor-pointer">
+                    Listeye Ekle
+                </button>
+            </form>
+
+            <div id="historyListContainer" class="p-4 overflow-y-auto flex-1 space-y-2.5">
+                <!-- Dinamik olarak doldurulacak -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL 2: ENGELLİ NUMARALAR (BLACKLIST)     -->
+    <!-- ========================================== -->
+    <div id="blacklistModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-xl rounded-3xl shadow-2xl border-2 border-orange-600 overflow-hidden flex flex-col max-h-[88vh]">
+            <div class="bg-gradient-to-r from-orange-600 to-red-600 p-4 sm:p-5 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="font-display text-lg sm:text-xl font-extrabold">Kalıcı Engelli Numara Listesi</h3>
+                    <p class="text-xs text-orange-100 mt-0.5">Buraya eklenen telefon numaraları her Excel yüklemesinde otomatik ayıklanır.</p>
+                </div>
+                <button id="closeBlacklistBtn" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition cursor-pointer">✕</button>
+            </div>
+
+            <div class="p-4 sm:p-5 border-b border-slate-200 space-y-3 bg-slate-50">
+                <label class="block text-xs sm:text-sm font-bold text-slate-700">
+                    Engellenecek Cep Telefonu Numarası (Birden fazla numara için alt alta yazabilirsiniz):
+                </label>
+                <textarea id="blacklistInput" rows="3" placeholder="Örn:&#10;0532 123 45 67&#10;0542 987 65 43"
+                    class="w-full p-3 rounded-xl border-2 border-slate-300 focus:border-orange-500 outline-none text-sm font-mono"></textarea>
+                <button id="addBlacklistBtn"
+                    class="w-full py-2.5 px-4 rounded-xl bg-blue-900 hover:bg-blue-800 text-white font-display font-bold text-sm shadow transition cursor-pointer">
+                    + Numaraları Kalıcı Olarak Engelle
+                </button>
+            </div>
+
+            <div class="px-4 pt-3 pb-1 flex items-center justify-between">
+                <span class="text-xs font-extrabold text-slate-600 uppercase">Kayıtlı Engelli Numaralar</span>
+                <button id="clearAllBlacklistBtn" class="text-xs text-red-600 hover:underline font-bold cursor-pointer">Tümünü Sil</button>
+            </div>
+
+            <div id="blacklistContainer" class="p-4 overflow-y-auto flex-1 space-y-2">
+                <!-- Dinamik olarak doldurulacak -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- JAVASCRIPT UYGULAMA MANTIĞI               -->
+    <!-- ========================================== -->
+    <script>
+        /**
+         * SERVİS ESNAFI DESTEK KURASI - ANA UYGULAMA KONTROLCÜSÜ
+         * Tüm veriler tarayıcı hafızasında (localStorage) kalıcı olarak saklanır.
+         */
+
+        // Sabitler ve Depolama Anahtarları
+        const APP_PASSWORD = "ekoop1453";
+        const STORAGE_KEYS = {
+            WINNERS: "iseyad_kura_winners_v1",
+            BLACKLIST: "iseyad_kura_blacklist_v1",
+            LOGO: "iseyad_kura_logo_v1"
+        };
+
+        // Uygulama Durumu (State)
+        let rawParticipants = [];      // Excel'den okunan ham geçerli kayıtlar
+        let eligibleParticipants = []; // Geçmiş kazananlar ve engelliler çıkarıldıktan sonraki net liste
+        let savedWinners = [];         // Kalıcı kaydedilen asil ve yedek talihliler
+        let blacklistedNumbers = [];   // Kalıcı engellenen telefon numaraları
+        let isDrawing = false;         // Çekiliş aktif mi?
+        let soundEnabled = true;       // Ses açık mı?
+        let audioCtx = null;           // Web Audio API bağlamı
+
+        // DOM Elemanları
+        const loginOverlay = document.getElementById("loginOverlay");
+        const loginForm = document.getElementById("loginForm");
+        const passwordInput = document.getElementById("passwordInput");
+        const loginError = document.getElementById("loginError");
+
+        const logoUploadInput = document.getElementById("logoUploadInput");
+        const customLogoImg = document.getElementById("customLogoImg");
+        const logoPlaceholder = document.getElementById("logoPlaceholder");
+
+        const excelFileInput = document.getElementById("excelFileInput");
+        const fileNameDisplay = document.getElementById("fileNameDisplay");
+        const filterSummaryText = document.getElementById("filterSummaryText");
+        const participantCountDisplay = document.getElementById("participantCountDisplay");
+
+        const startDrawBtn = document.getElementById("startDrawBtn");
+        const drawBtnText = document.getElementById("drawBtnText");
+        const timerStatusText = document.getElementById("timerStatusText");
+        const drawProgressBar = document.getElementById("drawProgressBar");
+
+        const stageWrapper = document.getElementById("stageWrapper");
+        const winnerLightsOverlay = document.getElementById("winnerLightsOverlay");
+        const idleStateView = document.getElementById("idleStateView");
+        const rollingStateView = document.getElementById("rollingStateView");
+        const resultsStateView = document.getElementById("resultsStateView");
+
+        const countdownClock = document.getElementById("countdownClock");
+        const rollingNameDisplay = document.getElementById("rollingNameDisplay");
+        const rollingPhoneDisplay = document.getElementById("rollingPhoneDisplay");
+
+        const mainWinnerName = document.getElementById("mainWinnerName");
+        const mainWinnerPhone = document.getElementById("mainWinnerPhone");
+        const backup1Name = document.getElementById("backup1Name");
+        const backup1Phone = document.getElementById("backup1Phone");
+        const backup2Name = document.getElementById("backup2Name");
+        const backup2Phone = document.getElementById("backup2Phone");
+
+        // ==========================================
+        // 1. BAŞLANGIÇTA KAYITLI VERİLERİ YÜKLE
+        // ==========================================
+        function loadSavedData() {
+            try {
+                const storedWinners = localStorage.getItem(STORAGE_KEYS.WINNERS);
+                if (storedWinners) savedWinners = JSON.parse(storedWinners);
+
+                const storedBlacklist = localStorage.getItem(STORAGE_KEYS.BLACKLIST);
+                if (storedBlacklist) blacklistedNumbers = JSON.parse(storedBlacklist);
+
+                const storedLogo = localStorage.getItem(STORAGE_KEYS.LOGO);
+                if (storedLogo) {
+                    customLogoImg.src = storedLogo;
+                    customLogoImg.classList.remove("hidden");
+                    logoPlaceholder.classList.add("hidden");
+                }
+            } catch (e) {
+                console.error("Kayıtlı veriler yüklenirken hata oluştu:", e);
+            }
+            updateBadges();
+        }
+
+        function saveWinnersToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.WINNERS, JSON.stringify(savedWinners));
+            } catch (e) {}
+            updateBadges();
+        }
+
+        function saveBlacklistToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.BLACKLIST, JSON.stringify(blacklistedNumbers));
+            } catch (e) {}
+            updateBadges();
+        }
+
+        function updateBadges() {
+            const historyBadge = document.getElementById("historyBadgeCount");
+            if (historyBadge) {
+                historyBadge.textContent = savedWinners.length;
+            }
+        }
+
+        // ==========================================
+        // 2. ŞİFRE KONTROLÜ (ekoop1453) VE GÖSTER/GİZLE
+        // ==========================================
+        const togglePasswordVisibilityBtn = document.getElementById("togglePasswordVisibilityBtn");
+        const eyeOpenIcon = document.getElementById("eyeOpenIcon");
+        const eyeClosedIcon = document.getElementById("eyeClosedIcon");
+
+        togglePasswordVisibilityBtn.addEventListener("click", () => {
+            const isHidden = passwordInput.type === "password";
+            passwordInput.type = isHidden ? "text" : "password";
+            eyeOpenIcon.classList.toggle("hidden", isHidden);
+            eyeClosedIcon.classList.toggle("hidden", !isHidden);
+            passwordInput.focus();
+        });
+
+        loginForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const entered = passwordInput.value.trim();
+            if (entered === APP_PASSWORD) {
+                initAudio(); // Kullanıcı etkileşimiyle ses motorunu başlat
+                loginError.classList.add("hidden");
+                loginOverlay.classList.add("opacity-0", "pointer-events-none");
+                setTimeout(() => loginOverlay.classList.add("hidden"), 450);
+                showToast("Sisteme başarıyla giriş yapıldı.", "success");
+            } else {
+                loginError.classList.remove("hidden");
+                passwordInput.value = "";
+                passwordInput.focus();
+            }
+        });
+
+        // ==========================================
+        // 3. SOL ÜST LOGO YÜKLEME
+        // ==========================================
+        logoUploadInput.addEventListener("change", (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                const dataUrl = evt.target.result;
+                customLogoImg.src = dataUrl;
+                customLogoImg.classList.remove("hidden");
+                logoPlaceholder.classList.add("hidden");
+                try {
+                    localStorage.setItem(STORAGE_KEYS.LOGO, dataUrl);
+                    showToast("Kurum logosu kaydedildi.", "success");
+                } catch (err) {
+                    showToast("Logo yüklendi (Boyut büyük olduğu için geçici kaydedildi).", "info");
+                }
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // ==========================================
+        // 4. TELEFON NORMALİZASYONU VE KVKK MASKELEME
+        // ==========================================
+        /**
+         * Farklı formatlardaki Türkiye cep telefonlarını karşılaştırma için 10 haneli (5XXXXXXXXX) standarta çevirir.
+         */
+        function normalizePhone(rawPhone) {
+            if (!rawPhone) return "";
+            let digits = String(rawPhone).replace(/\D/g, "");
+            if (digits.startsWith("90") && digits.length === 12) {
+                digits = digits.substring(2);
+            } else if (digits.startsWith("0") && digits.length === 11) {
+                digits = digits.substring(1);
+            }
+            return digits;
+        }
+
+        /**
+         * KVKK Uyumlu Telefon Maskeleme: 0532 *** ** 45
+         */
+        function maskPhoneKVKK(normPhone) {
+            if (!normPhone || normPhone.length < 10) {
+                return "05** *** ** **";
+            }
+            // normPhone: 5XXXXXXXXX (10 hane)
+            const operator = normPhone.substring(0, 3); // 532
+            const lastTwo = normPhone.substring(normPhone.length - 2); // 45
+            return `0${operator} *** ** ${lastTwo}`;
+        }
+
+        /**
+         * KVKK Uyumlu İsim Maskeleme:
+         * Adın sadece ilk harfi açık, gerisi yıldızlı (*); Soyadı tamamen açık.
+         * Örn: "Ahmet Yılmaz" -> "A**** YILMAZ"
+         * Örn: "Mehmet Ali Kaya" -> "M***** A** KAYA"
+         */
+        function maskNameKVKK(fullName) {
+            if (!fullName) return "***";
+            const cleaned = String(fullName).trim().replace(/\s+/g, " ");
+            const parts = cleaned.split(" ");
+            if (parts.length === 1) {
+                const word = parts[0].toLocaleUpperCase("tr-TR");
+                if (word.length <= 1) return word;
+                return word.slice(0, 1) + "*".repeat(word.length - 1);
+            }
+
+            const surname = parts[parts.length - 1].toLocaleUpperCase("tr-TR");
+            const firstNames = parts.slice(0, parts.length - 1).map(namePart => {
+                const upper = namePart.toLocaleUpperCase("tr-TR");
+                if (upper.length <= 1) return upper;
+                return upper.slice(0, 1) + "*".repeat(upper.length - 1);
+            });
+
+            return `${firstNames.join(" ")} ${surname}`;
+        }
+
+        // ==========================================
+        // 5. EXCEL OKUMA VE OTOMATİK AYIKLAMA
+        // ==========================================
+        excelFileInput.addEventListener("change", (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            fileNameDisplay.textContent = file.name;
+            const reader = new FileReader();
+
+            reader.onload = function(evt) {
+                try {
+                    const data = new Uint8Array(evt.target.result);
+                    const workbook = XLSX.read(data, { type: "array" });
+                    const firstSheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheetName];
+                    const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
+
+                    parseExcelRows(rows);
+                } catch (err) {
+                    console.error(err);
+                    showToast("Excel dosyası okunurken bir hata oluştu!", "error");
+                }
+            };
+            reader.readAsArrayBuffer(file);
+            // Aynı dosyayı tekrar seçebilmek için input değerini sıfırla
+            e.target.value = "";
+        });
+
+        function parseExcelRows(rows) {
+            if (!rows || rows.length === 0) {
+                showToast("Yüklenen Excel sayfası boş görünüyor.", "error");
+                return;
+            }
+
+            // Başlık satırını ve sütun indekslerini otomatik bul
+            let nameColIdx = -1;
+            let surnameColIdx = -1;
+            let phoneColIdx = -1;
+            let startRow = 0;
+
+            const firstRow = rows[0].map(c => String(c).toLocaleLowerCase("tr-TR").trim());
+            firstRow.forEach((cell, idx) => {
+                if (cell.includes("soyad")) surnameColIdx = idx;
+                else if (cell.includes("ad") || cell.includes("isim") || cell.includes("esnaf") || cell.includes("katılımcı")) nameColIdx = idx;
+                if (cell.includes("tel") || cell.includes("cep") || cell.includes("numara") || cell.includes("gsm")) phoneColIdx = idx;
+            });
+
+            // Başlık satırı tespit edildiyse 1. satırdan itibaren veri oku
+            if (nameColIdx !== -1 || phoneColIdx !== -1) {
+                startRow = 1;
+            } else {
+                // Başlık yoksa varsayılan olarak 0. sütun Ad Soyad, 1. sütun Telefon kabul et
+                nameColIdx = 0;
+                phoneColIdx = 1;
+                startRow = 0;
+            }
+
+            const parsedList = [];
+            const seenInFile = new Set();
+
+            for (let i = startRow; i < rows.length; i++) {
+                const row = rows[i];
+                if (!row || row.length === 0) continue;
+
+                let fullName = "";
+                if (nameColIdx !== -1 && surnameColIdx !== -1) {
+                    fullName = `${String(row[nameColIdx] || "").trim()} ${String(row[surnameColIdx] || "").trim()}`.trim();
+                } else if (nameColIdx !== -1) {
+                    fullName = String(row[nameColIdx] || "").trim();
+                } else {
+                    fullName = String(row[0] || "").trim();
+                }
+
+                let rawPhone = phoneColIdx !== -1 ? row[phoneColIdx] : row[1];
+                // Eğer telefon sütunu bulunamadıysa satırdaki telefon benzeri hücreyi ara
+                if (!rawPhone) {
+                    for (let c = 0; c < row.length; c++) {
+                        const testNorm = normalizePhone(row[c]);
+                        if (testNorm.length >= 10 && testNorm.startsWith("5")) {
+                            rawPhone = row[c];
+                            break;
+                        }
+                    }
+                }
+
+                const normPhone = normalizePhone(rawPhone);
+                if (!fullName || normPhone.length < 10) continue;
+
+                // Aynı Excel içindeki mükerrer numaraları engelle
+                if (seenInFile.has(normPhone)) continue;
+                seenInFile.add(normPhone);
+
+                parsedList.push({
+                    fullName: fullName,
+                    normPhone: normPhone
+                });
+            }
+
+            rawParticipants = parsedList;
+            recalculateEligibleParticipants();
+        }
+
+        /**
+         * Ham listeden:
+         * 1. Daha önce kazanmış/yedek olmuş numaraları
+         * 2. Engelli numaralar listesindeki numaraları
+         * otomatik olarak çıkarır ve katılımcı sayacını günceller.
+         */
+        function recalculateEligibleParticipants() {
+            const wonPhoneSet = new Set(savedWinners.map(w => w.normPhone));
+            const blockedPhoneSet = new Set(blacklistedNumbers.map(b => b.normPhone));
+
+            eligibleParticipants = rawParticipants.filter(person => {
+                if (blockedPhoneSet.has(person.normPhone)) {
+                    return false;
+                }
+                if (wonPhoneSet.has(person.normPhone)) {
+                    return false;
+                }
+                return true;
+            });
+
+            // Sayaç animasyonu ve bilgilendirme
+            participantCountDisplay.textContent = eligibleParticipants.length.toLocaleString("tr-TR");
+
+            if (rawParticipants.length === 0) {
+                filterSummaryText.textContent = "Ad Soyad ve Telefon sütunları otomatik algılanır";
+            } else {
+                filterSummaryText.textContent = `Aktif Katılımcı: ${eligibleParticipants.length} kişi`;
+                showToast(`${eligibleParticipants.length} katılımcı kuraya hazır!`, "success");
+            }
+        }
+
+        // Örnek Excel Dosyası İndirme (Kullanıcı kolaylığı için)
+        document.getElementById("downloadSampleBtn").addEventListener("click", () => {
+            const sampleData = [
+                ["Ad Soyad", "Cep Telefonu"],
+                ["Ahmet Yılmaz", "0532 111 22 33"],
+                ["Mehmet Ali Kaya", "0542 222 33 44"],
+                ["Mustafa Demir", "0505 333 44 55"],
+                ["Hasan Çelik", "0533 444 55 66"],
+                ["Hüseyin Şahin", "0555 555 66 77"],
+                ["İbrahim Yıldız", "0535 666 77 88"],
+                ["İsmail Öztürk", "0544 777 88 99"],
+                ["Osman Aydın", "0536 888 99 00"],
+                ["Yusuf Özdemir", "0506 999 00 11"],
+                ["Ömer Arslan", "0537 101 20 30"]
+            ];
+            const ws = XLSX.utils.aoa_to_sheet(sampleData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Katilimcilar");
+            XLSX.writeFile(wb, "Ornek_Servis_Esnafi_Listesi.xlsx");
+            showToast("Örnek Excel dosyası indirildi.", "info");
+        });
+
+        // Asil Talihli ve Yedek Listesini PDF Olarak İndirme
+        document.getElementById("downloadPdfBtn").addEventListener("click", () => {
+            if (!savedWinners || savedWinners.length === 0) {
+                showToast("PDF oluşturmak için önce çekiliş yapılmalı veya kayıtlı talihli bulunmalıdır.", "error");
+                return;
+            }
+
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+
+                // Türkçe karakterleri PDF standart fontuna uyumlu hale getiren yardımcı
+                const trSafe = (str) => String(str || "")
+                    .replace(/Ğ/g, "G").replace(/ğ/g, "g")
+                    .replace(/Ü/g, "U").replace(/ü/g, "u")
+                    .replace(/Ş/g, "S").replace(/ş/g, "s")
+                    .replace(/İ/g, "I").replace(/ı/g, "i")
+                    .replace(/Ö/g, "O").replace(/ö/g, "o")
+                    .replace(/Ç/g, "C").replace(/ç/g, "c");
+
+                // Üst Başlık Bandı
+                doc.setFillColor(30, 58, 138); // Lacivert
+                doc.rect(0, 0, 210, 32, "F");
+                doc.setFillColor(249, 115, 22); // Turuncu şerit
+                doc.rect(0, 32, 210, 2.5, "F");
+
+                doc.setTextColor(255, 255, 255);
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(16);
+                doc.text(trSafe("SERVIS ESNAFI DESTEK KURASI"), 105, 14, { align: "center" });
+
+                doc.setFontSize(10);
+                doc.setFont("helvetica", "normal");
+                doc.text(trSafe("ASIL TALIHLI VE YEDEK TALIHLI SONUC LISTESI"), 105, 22, { align: "center" });
+
+                const nowStr = new Date().toLocaleString("tr-TR");
+                doc.setFontSize(8.5);
+                doc.setTextColor(226, 232, 240);
+                doc.text(trSafe(`Olusturma Tarihi: ${nowStr}`), 105, 28, { align: "center" });
+
+                // Tablo Başlık Satırı
+                let y = 44;
+                doc.setFillColor(241, 245, 249);
+                doc.rect(14, y - 6, 182, 9, "F");
+                doc.setTextColor(30, 41, 59);
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(9.5);
+                doc.text(trSafe("SIRA"), 17, y);
+                doc.text(trSafe("DURUMU"), 32, y);
+                doc.text(trSafe("AD SOYAD (KVKK)"), 68, y);
+                doc.text(trSafe("CEP TELEFONU"), 126, y);
+                doc.text(trSafe("TARIH"), 165, y);
+
+                y += 8;
+                doc.setFont("helvetica", "normal");
+                doc.setFontSize(9);
+
+                savedWinners.forEach((item, index) => {
+                    if (y > 272) {
+                        doc.addPage();
+                        y = 20;
+                    }
+
+                    const isMain = item.role === "Asil Talihli";
+                    if (isMain) {
+                        doc.setFillColor(255, 247, 237);
+                        doc.rect(14, y - 5.5, 182, 8, "F");
+                        doc.setTextColor(194, 65, 12);
+                        doc.setFont("helvetica", "bold");
+                    } else {
+                        doc.setTextColor(30, 41, 59);
+                        doc.setFont("helvetica", "normal");
+                    }
+
+                    doc.text(String(index + 1), 17, y);
+                    doc.text(trSafe(item.role), 32, y);
+                    doc.text(trSafe(maskNameKVKK(item.fullName)), 68, y);
+                    doc.text(trSafe(maskPhoneKVKK(item.normPhone)), 126, y);
+                    doc.text(trSafe(item.date || "-"), 165, y);
+
+                    doc.setDrawColor(226, 232, 240);
+                    doc.line(14, y + 2.5, 196, y + 2.5);
+                    y += 8.5;
+                });
+
+                // Alt Bilgi (Dernek Adı)
+                const pageCount = doc.internal.getNumberOfPages();
+                for (let p = 1; p <= pageCount; p++) {
+                    doc.setPage(p);
+                    doc.setFont("helvetica", "bold");
+                    doc.setFontSize(9);
+                    doc.setTextColor(30, 58, 138);
+                    doc.text(trSafe("ISEYAD YARDIMLASMA VE DAYANISMA DERNEGI"), 105, 288, { align: "center" });
+                }
+
+                doc.save("Servis_Esnafi_Kura_Sonuclari.pdf");
+                showToast("Asil ve yedek talihli listesi PDF olarak indirildi.", "success");
+            } catch (err) {
+                console.error(err);
+                showToast("PDF oluşturulurken bir hata oluştu.", "error");
+            }
+        });
+
+        // ==========================================
+        // 6. YÜKSEK SESLİ WEB AUDIO API SES MOTORU
+        // ==========================================
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === "suspended") {
+                audioCtx.resume();
+            }
+        }
+
+        document.getElementById("soundToggleBtn").addEventListener("click", () => {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById("soundIcon");
+            const btnText = document.querySelector("#soundToggleBtn span:last-child");
+            if (soundEnabled) {
+                initAudio();
+                icon.textContent = "🔊";
+                if (btnText) btnText.textContent = "Ses: Açık";
+                showToast("Ses efektleri açıldı.", "info");
+            } else {
+                icon.textContent = "🔇";
+                if (btnText) btnText.textContent = "Ses: Kapalı";
+            }
+        });
+
+        // Çekiliş sırasındaki ritmik tık sesi (Yüksek ve net)
+        function playTickSound(tickIndex) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = "triangle";
+                // Sabit ritimli, heyecan verici tık frekansı
+                osc.frequency.setValueAtTime(tickIndex % 2 === 0 ? 520 : 660, audioCtx.currentTime);
+
+                gain.gain.setValueAtTime(0.45, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.055);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.06);
+            } catch (e) {}
+        }
+
+        // Kura bitiminde yüksek sesli kutlama fanfarı ve alkış efekti
+        function playCelebrationFanfare() {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+
+                // 1. Güçlü Trompet / Fanfar Akorları (Do - Mi - Sol - Do)
+                const notes = [
+                    { freq: 523.25, time: 0.0, dur: 0.25 },
+                    { freq: 659.25, time: 0.18, dur: 0.25 },
+                    { freq: 783.99, time: 0.36, dur: 0.25 },
+                    { freq: 1046.50, time: 0.55, dur: 1.4 },
+                    { freq: 783.99, time: 0.55, dur: 1.4 },
+                    { freq: 659.25, time: 0.55, dur: 1.4 }
+                ];
+
+                notes.forEach(n => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = "sawtooth";
+                    osc.frequency.setValueAtTime(n.freq, now + n.time);
+
+                    gain.gain.setValueAtTime(0.01, now + n.time);
+                    gain.gain.linearRampToValueAtTime(0.42, now + n.time + 0.04);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + n.time + n.dur);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + n.time);
+                    osc.stop(now + n.time + n.dur + 0.05);
+                });
+
+                // 2. Alkış / Konfeti Patlama Sesi (Filtrelenmiş Beyaz Gürültü)
+                const bufferSize = audioCtx.sampleRate * 2.2;
+                const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const output = noiseBuffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    output[i] = Math.random() * 2 - 1;
+                }
+
+                const whiteNoise = audioCtx.createBufferSource();
+                whiteNoise.buffer = noiseBuffer;
+
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = "bandpass";
+                filter.frequency.value = 1200;
+
+                const noiseGain = audioCtx.createGain();
+                noiseGain.gain.setValueAtTime(0.55, now + 0.1);
+                noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 2.1);
+
+                whiteNoise.connect(filter);
+                filter.connect(noiseGain);
+                noiseGain.connect(audioCtx.destination);
+
+                whiteNoise.start(now + 0.1);
+                whiteNoise.stop(now + 2.2);
+            } catch (e) {}
+        }
+
+        // ==========================================
+        // 7. 15 SANİYELİK KESİNTİSİZ KURA ÇEKİLİŞİ
+        // ==========================================
+        startDrawBtn.addEventListener("click", () => {
+            if (isDrawing) return;
+
+            if (eligibleParticipants.length < 3) {
+                showToast("Çekiliş için en az 3 uygun katılımcı (1 Asil + 2 Yedek) gereklidir!", "error");
+                return;
+            }
+
+            startRaffleDraw();
+        });
+
+        function startRaffleDraw() {
+            isDrawing = true;
+            initAudio();
+
+            // UI Hazırlığı
+            startDrawBtn.disabled = true;
+            drawBtnText.textContent = "ÇEKİLİŞ YAPILIYOR...";
+            timerStatusText.textContent = "Çekiliş Sürüyor";
+            timerStatusText.className = "text-blue-700 font-extrabold animate-pulse";
+
+            // Önceki kazanan ışıklarını kaldır
+            stageWrapper.classList.remove("winner-glow-frame");
+            winnerLightsOverlay.classList.add("hidden");
+            idleStateView.classList.add("hidden");
+            resultsStateView.classList.add("hidden");
+            rollingStateView.classList.remove("hidden");
+
+            const DURATION_MS = 12000; // Tam 12.0 saniye
+            const startTime = performance.now();
+            let lastSwapTime = 0;
+            let tickCounter = 0;
+            const SWAP_INTERVAL_MS = 55; // Sabit, tekleme yapmayan, yavaşlamayan akış hızı
+
+            // Kazananları kriptografik olarak rastgele önceden belirle (1 Asil + 2 Yedek)
+            const picked = pickRandomWinners(eligibleParticipants, 3);
+            const mainWinner = picked[0];
+            const backupWinner1 = picked[1];
+            const backupWinner2 = picked[2];
+
+            function animationFrameLoop(now) {
+                const elapsed = now - startTime;
+                const remaining = Math.max(0, DURATION_MS - elapsed);
+                const progressPct = Math.min(100, (elapsed / DURATION_MS) * 100);
+
+                // Sayaç ve ilerleme çubuğunu sabit hızda güncelle
+                countdownClock.textContent = (remaining / 1000).toFixed(2);
+                drawProgressBar.style.width = `${progressPct}%`;
+
+                // Sabit hızda isim değiştirme (Sona doğru yavaşlama veya duraksama YOK)
+                if (now - lastSwapTime >= SWAP_INTERVAL_MS) {
+                    lastSwapTime = now;
+                    const randomIndex = Math.floor(Math.random() * eligibleParticipants.length);
+                    const samplePerson = eligibleParticipants[randomIndex];
+
+                    rollingNameDisplay.textContent = maskNameKVKK(samplePerson.fullName);
+                    rollingPhoneDisplay.textContent = maskPhoneKVKK(samplePerson.normPhone);
+
+                    tickCounter++;
+                    if (tickCounter % 2 === 0) {
+                        playTickSound(tickCounter);
+                    }
+                }
+
+                if (elapsed < DURATION_MS) {
+                    requestAnimationFrame(animationFrameLoop);
+                } else {
+                    // 12.00 saniye doldu - Sonuçları ekrana sabitle
+                    finalizeDraw(mainWinner, backupWinner1, backupWinner2);
+                }
+            }
+
+            requestAnimationFrame(animationFrameLoop);
+        }
+
+        /**
+         * Fisher-Yates & Crypto.getRandomValues ile adil seçim
+         */
+        function pickRandomWinners(list, count) {
+            const copy = [...list];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const randArr = new Uint32Array(1);
+                window.crypto.getRandomValues(randArr);
+                const j = randArr[0] % (i + 1);
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy.slice(0, count);
+        }
+
+        function finalizeDraw(mainWinner, backup1, backup2) {
+            isDrawing = false;
+            countdownClock.textContent = "0.00";
+            drawProgressBar.style.width = "100%";
+
+            // Ekranı kazanan tablosuna geçir
+            rollingStateView.classList.add("hidden");
+            resultsStateView.classList.remove("hidden");
+
+            // Işıklı, yanıp sönen çerçeveyi aktif et
+            stageWrapper.classList.add("winner-glow-frame");
+            winnerLightsOverlay.classList.remove("hidden");
+
+            // KVKK maskeli isim ve numaraları yerleştir
+            mainWinnerName.textContent = maskNameKVKK(mainWinner.fullName);
+            mainWinnerPhone.textContent = maskPhoneKVKK(mainWinner.normPhone);
+
+            backup1Name.textContent = maskNameKVKK(backup1.fullName);
+            backup1Phone.textContent = maskPhoneKVKK(backup1.normPhone);
+
+            backup2Name.textContent = maskNameKVKK(backup2.fullName);
+            backup2Phone.textContent = maskPhoneKVKK(backup2.normPhone);
+
+            // Asil ve 2 Yedek talihliyi kalıcı olarak sisteme kaydet (Sonraki çekilişlerde çıkmasınlar)
+            const drawDate = new Date().toLocaleString("tr-TR", {
+                day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"
+            });
+
+            savedWinners.unshift(
+                { role: "2. Yedek", fullName: backup2.fullName, normPhone: backup2.normPhone, date: drawDate },
+                { role: "1. Yedek", fullName: backup1.fullName, normPhone: backup1.normPhone, date: drawDate },
+                { role: "Asil Talihli", fullName: mainWinner.fullName, normPhone: mainWinner.normPhone, date: drawDate }
+            );
+            saveWinnersToStorage();
+
+            // Aktif katılımcı havuzundan bu 3 kişiyi hemen çıkar
+            recalculateEligibleParticipants();
+
+            // Buton durumunu güncelle
+            startDrawBtn.disabled = false;
+            drawBtnText.textContent = "YENİ KURA ÇEK";
+            timerStatusText.textContent = "Tamamlandı";
+            timerStatusText.className = "text-green-600 font-extrabold";
+
+            // Yüksek sesli kutlama ve konfeti şöleni
+            playCelebrationFanfare();
+            launchConfettiCelebration();
+        }
+
+        function launchConfettiCelebration() {
+            if (typeof confetti !== "function") return;
+            const duration = 4500;
+            const end = Date.now() + duration;
+            const colors = ["#F97316", "#2563EB", "#FACC15", "#FFFFFF", "#EF4444"];
+
+            (function frame() {
+                confetti({
+                    particleCount: 6,
+                    angle: 60,
+                    spread: 65,
+                    origin: { x: 0, y: 0.65 },
+                    colors: colors
+                });
+                confetti({
+                    particleCount: 6,
+                    angle: 120,
+                    spread: 65,
+                    origin: { x: 1, y: 0.65 },
+                    colors: colors
+                });
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+        }
+
+        // ==========================================
+        // 8. KAYITLI TALİHLİLER YÖNETİM MODALI
+        // ==========================================
+        const historyModal = document.getElementById("historyModal");
+        const historyListContainer = document.getElementById("historyListContainer");
+
+        document.getElementById("openHistoryBtn").addEventListener("click", () => {
+            renderHistoryList();
+            historyModal.classList.remove("hidden");
+        });
+
+        document.getElementById("closeHistoryBtn").addEventListener("click", () => {
+            historyModal.classList.add("hidden");
+        });
+
+        document.getElementById("manualWinnerForm").addEventListener("submit", (e) => {
+            e.preventDefault();
+            const nameInput = document.getElementById("manualWinnerNameInput");
+            const phoneInput = document.getElementById("manualWinnerPhoneInput");
+            const roleInput = document.getElementById("manualWinnerRoleInput");
+
+            const fullName = nameInput.value.trim();
+            const normPhone = normalizePhone(phoneInput.value);
+            const role = roleInput.value;
+
+            if (!fullName || normPhone.length < 10) {
+                showToast("Lütfen geçerli bir Ad Soyad ve 10 haneli cep telefonu numarası girin.", "error");
+                return;
+            }
+
+            if (savedWinners.some(w => w.normPhone === normPhone)) {
+                showToast("Bu telefon numarası zaten kayıtlı talihliler listesinde mevcut.", "error");
+                return;
+            }
+
+            const drawDate = new Date().toLocaleString("tr-TR", {
+                day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"
+            });
+
+            savedWinners.unshift({
+                role: role,
+                fullName: fullName,
+                normPhone: normPhone,
+                date: `${drawDate} (Manuel)`
+            });
+
+            saveWinnersToStorage();
+            renderHistoryList();
+            recalculateEligibleParticipants();
+
+            nameInput.value = "";
+            phoneInput.value = "";
+            showToast(`${fullName} kayıtlı talihliler listesine eklendi.`, "success");
+        });
+
+        function renderHistoryList() {
+            if (savedWinners.length === 0) {
+                historyListContainer.innerHTML = `
+                    <div class="text-center py-10 text-slate-400 text-sm">
+                        Henüz sistemde kayıtlı kazanan veya yedek talihli bulunmuyor.
+                    </div>`;
+                return;
+            }
+
+            historyListContainer.innerHTML = savedWinners.map((item, idx) => {
+                const isMain = item.role === "Asil Talihli";
+                const badgeClass = isMain
+                    ? "bg-orange-500 text-white"
+                    : "bg-blue-100 text-blue-900";
+
+                return `
+                    <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white transition">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 mb-0.5">
+                                <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase ${badgeClass}">${item.role}</span>
+                                <span class="text-[11px] text-slate-400">${item.date || ""}</span>
+                            </div>
+                            <p class="font-bold text-slate-800 text-sm truncate">${maskNameKVKK(item.fullName)} <span class="text-xs font-normal text-slate-500">(${item.fullName})</span></p>
+                            <p class="font-mono text-xs text-blue-800 font-semibold">${maskPhoneKVKK(item.normPhone)}</p>
+                        </div>
+                        <button onclick="deleteSingleWinner(${idx})" title="Kaydı Sil ve Tekrar Kuraya Dahil Et"
+                            class="px-3 py-2 rounded-lg bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-200 text-xs font-bold transition cursor-pointer shrink-0">
+                            Listeden Sil
+                        </button>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        window.deleteSingleWinner = function(index) {
+            savedWinners.splice(index, 1);
+            saveWinnersToStorage();
+            renderHistoryList();
+            recalculateEligibleParticipants();
+            showToast("Kayıt silindi. Kişi tekrar kura listesine dahil edilebilir.", "info");
+        };
+
+        document.getElementById("clearAllHistoryBtn").addEventListener("click", () => {
+            if (savedWinners.length === 0) return;
+            savedWinners = [];
+            saveWinnersToStorage();
+            renderHistoryList();
+            recalculateEligibleParticipants();
+            showToast("Tüm geçmiş kazanan kayıtları temizlendi.", "info");
+        });
+
+        // ==========================================
+        // 9. ENGELLİ NUMARALAR (BLACKLIST) MODALI
+        // ==========================================
+        const blacklistModal = document.getElementById("blacklistModal");
+        const blacklistInput = document.getElementById("blacklistInput");
+        const blacklistContainer = document.getElementById("blacklistContainer");
+
+        document.getElementById("openBlacklistBtn").addEventListener("click", () => {
+            renderBlacklist();
+            blacklistModal.classList.remove("hidden");
+        });
+
+        document.getElementById("closeBlacklistBtn").addEventListener("click", () => {
+            blacklistModal.classList.add("hidden");
+        });
+
+        document.getElementById("addBlacklistBtn").addEventListener("click", () => {
+            const rawText = blacklistInput.value.trim();
+            if (!rawText) {
+                showToast("Lütfen en az bir telefon numarası girin.", "error");
+                return;
+            }
+
+            const lines = rawText.split(/[\n,;]+/);
+            let addedCount = 0;
+            const existingSet = new Set(blacklistedNumbers.map(b => b.normPhone));
+
+            lines.forEach(line => {
+                const norm = normalizePhone(line);
+                if (norm.length >= 10 && !existingSet.has(norm)) {
+                    existingSet.add(norm);
+                    blacklistedNumbers.unshift({
+                        normPhone: norm,
+                        displayPhone: `0${norm.slice(0,3)} ${norm.slice(3,6)} ${norm.slice(6,8)} ${norm.slice(8,10)}`
+                    });
+                    addedCount++;
+                }
+            });
+
+            if (addedCount > 0) {
+                saveBlacklistToStorage();
+                renderBlacklist();
+                recalculateEligibleParticipants();
+                blacklistInput.value = "";
+                showToast(`${addedCount} numara kalıcı olarak engellendi.`, "success");
+            } else {
+                showToast("Geçerli ve yeni bir cep telefonu numarası bulunamadı.", "error");
+            }
+        });
+
+        function renderBlacklist() {
+            if (blacklistedNumbers.length === 0) {
+                blacklistContainer.innerHTML = `
+                    <div class="text-center py-8 text-slate-400 text-xs sm:text-sm">
+                        Henüz engellenmiş telefon numarası bulunmuyor.
+                    </div>`;
+                return;
+            }
+
+            blacklistContainer.innerHTML = blacklistedNumbers.map((item, idx) => `
+                <div class="flex items-center justify-between p-2.5 px-3.5 rounded-xl bg-red-50/60 border border-red-200">
+                    <span class="font-mono font-bold text-slate-800 text-sm">${item.displayPhone || item.normPhone}</span>
+                    <button onclick="removeBlacklistItem(${idx})"
+                        class="px-2.5 py-1 rounded-lg bg-white hover:bg-red-600 text-red-600 hover:text-white border border-red-200 text-xs font-bold transition cursor-pointer">
+                        Engeli Kaldır
+                    </button>
+                </div>
+            `).join("");
+        }
+
+        window.removeBlacklistItem = function(index) {
+            blacklistedNumbers.splice(index, 1);
+            saveBlacklistToStorage();
+            renderBlacklist();
+            recalculateEligibleParticipants();
+            showToast("Numaranın engeli kaldırıldı.", "info");
+        };
+
+        document.getElementById("clearAllBlacklistBtn").addEventListener("click", () => {
+            if (blacklistedNumbers.length === 0) return;
+            blacklistedNumbers = [];
+            saveBlacklistToStorage();
+            renderBlacklist();
+            recalculateEligibleParticipants();
+            showToast("Tüm engelli numaralar temizlendi.", "info");
+        });
+
+        // ==========================================
+        // 10. ÖZEL BİLDİRİM (TOAST) YARDIMCISI
+        // ==========================================
+        function showToast(message, type = "info") {
+            const container = document.getElementById("toastContainer");
+            const toast = document.createElement("div");
+
+            const colors = {
+                success: "bg-blue-950 border-orange-500 text-white",
+                error: "bg-red-700 border-red-300 text-white",
+                info: "bg-slate-800 border-blue-400 text-white"
+            };
+
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl border-l-4 shadow-xl text-xs sm:text-sm font-semibold transition-all duration-300 transform translate-x-0 ${colors[type] || colors.info}`;
+            toast.textContent = message;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add("opacity-0", "translate-x-4");
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // Sayfa yüklendiğinde kalıcı verileri başlat
+        window.addEventListener("DOMContentLoaded", loadSavedData);
+    </script>
+</body>
+</html>
